@@ -13,11 +13,13 @@
 //+------------------------------------------------------------------+
 #property copyright   "MrCasino"
 #property version     "4.00"
-#property description "MrCasino v4.0 для XAUUSD (XM GOLD#): зоны OB + FU, манипуляции, триггеры H/N/M/R/D, тейк по LAL."
+#property description "MrCasino v4.0-alpha для XAUUSD (XM GOLD#): зоны OB + FU, манипуляции, триггеры H/N/M/R/D, тейк по LAL."
 
 #include <Trade\Trade.mqh>
 
-#define MC_VERSION  "4.0"
+#define MC_VERSION  "4.0-alpha"
+#define MC_NAME     "MrCasino v4.0-alpha"
+#define MC_LOGP     "[MrCasino v4.0-alpha] "
 #define MC_PREFIX   "MC4_"
 #define BARS_W1     60
 #define BARS_D1     150
@@ -359,8 +361,8 @@ string FP(double px)          { return DoubleToString(px, g_digits); }
 string I2S(long v)            { return IntegerToString(v); }
 string SignedInt(int v)       { return (v >= 0 ? "+" : "") + IntegerToString(v); }
 string DirStr(int d)          { return d > 0 ? "BUY" : (d < 0 ? "SELL" : "NONE"); }
-void   LogMsg(string s)       { Print("[MC4] ", s); }
-void   LogSkip(string what, string why) { Print("[MC4] ПРОПУСК ", what, ": ", why); }
+void   LogMsg(string s)       { Print(MC_LOGP, s); }
+void   LogSkip(string what, string why) { Print(MC_LOGP, "ПРОПУСК ", what, ": ", why); }
 
 string TfStr(ENUM_TIMEFRAMES tf)
 {
@@ -2679,7 +2681,7 @@ void ProcessSignal(Signal &s)
       if(InpTgSignalsNoEntry && (long)TimeCurrent() - (long)g_zones[zi].lastNoEntry >= 900)
       {
          g_zones[zi].lastNoEntry = TimeCurrent();
-         TgSend("MrCasino " + MC_VERSION + " | СИГНАЛ БЕЗ ВХОДА\n" + info + "\nПричина: " + block);
+         TgSend(MC_NAME + " | СИГНАЛ БЕЗ ВХОДА\n" + info + "\nПричина: " + block);
       }
       return;
    }
@@ -2701,7 +2703,7 @@ bool OpenTrade(const Signal &s, int score, string scoreTxt, double entry, double
       string m = "Ошибка ордера " + DirStr(d) + " " + DoubleToString(lot, 2) + ": код MT5 " + I2S(rc) + " " +
                  g_trade.ResultRetcodeDescription() + ", ошибка " + I2S(GetLastError());
       LogMsg(m);
-      TgSend("MrCasino " + MC_VERSION + " | " + m);
+      TgSend(MC_NAME + " | " + m);
       return false;
    }
    ulong ticket;
@@ -2737,7 +2739,7 @@ bool OpenTrade(const Signal &s, int score, string scoreTxt, double entry, double
    g_zones[s.zi].status = ZS_USED;
    AddToList(g_usedKeys, g_zones[s.zi].key, 2000);
    SaveUsedKey(g_zones[s.zi].key);
-   string m = "MrCasino " + MC_VERSION + " | СДЕЛКА ОТКРЫТА\n" + info + "\nЦена исполнения " + FP(op);
+   string m = MC_NAME + " | СДЕЛКА ОТКРЫТА\n" + info + "\nЦена исполнения " + FP(op);
    LogMsg(StringFormat("СДЕЛКА %s %s: вход %s, SL %s, TP %s, RR %.2f, лот %.2f, риск %.1f%%",
                        DirStr(d), s.trig, FP(op), FP(sl), FP(tp), rr, lot, realPct));
    TgSend(m);
@@ -2821,7 +2823,7 @@ void ManagePosition()
    if(g_trade.PositionModify(ticket, newSL, tp))
    {
       g_ti.sl = newSL;
-      string m = "MrCasino " + MC_VERSION + " | " + what + ": новый стоп " + FP(newSL) + " (" + DirStr(d) + ", вход " + FP(op) + ")";
+      string m = MC_NAME + " | " + what + ": новый стоп " + FP(newSL) + " (" + DirStr(d) + ", вход " + FP(op) + ")";
       LogMsg(m);
       TgSend(m);
    }
@@ -3121,7 +3123,7 @@ void OnPositionClosed(ulong deal)
    string whyRu = why == "TP" ? "тейк" : (why == "SL" ? "стоп" : (why == "BE/TRAIL" ? "безубыток/подтяжка" :
                   (why == "REVERSE" ? "разворот" : (why == "FRIDAY" ? "пятница" : (why == "EMERGENCY" ? "аварийный стоп" :
                   (why == "MANUAL" ? "ручное" : why))))));
-   string m = "MrCasino " + MC_VERSION + " | СДЕЛКА ЗАКРЫТА: " + whyRu + "\n" + DirStr(d) + " " + trig + " | вход " + FP(entry) +
+   string m = MC_NAME + " | СДЕЛКА ЗАКРЫТА: " + whyRu + "\n" + DirStr(d) + " " + trig + " | вход " + FP(entry) +
               " -> выход " + FP(exitPx) + "\nРезультат $" + F2(profit) + " (" + F2(rRes) + "R) | баланс $" + F2(bal) +
               "\nСтопов сегодня " + I2S(g_slToday) + "/" + I2S(InpMaxSLPerDay) + ", подряд " + I2S(g_lossStreak) +
               "\nРиск: " + PhaseText();
@@ -3192,7 +3194,7 @@ void SendDailyReport(datetime bk)
    }
    double bal = AccountInfoDouble(ACCOUNT_BALANCE);
    double dd = g_peakBal > 0 ? (g_peakBal - bal) / g_peakBal * 100.0 : 0;
-   string m = "MrCasino " + MC_VERSION + " | ОТЧЁТ ЗА " + TimeToString(bkDay, TIME_DATE) + " (Бишкек)" +
+   string m = MC_NAME + " | ОТЧЁТ ЗА " + TimeToString(bkDay, TIME_DATE) + " (Бишкек)" +
               "\nСделок " + I2S(cnt) + ", прибыльных " + I2S(wins) + ", винрейт " + (cnt > 0 ? F1(100.0 * wins / cnt) : "0") + "%" +
               "\nРезультат $" + F2(sum) + " | баланс $" + F2(bal) + " | просадка от пика " + F1(dd) + "% (пик $" + F2(g_peakBal) + ")" +
               "\nСтопов сегодня " + I2S(g_slToday) + "/" + I2S(InpMaxSLPerDay) + ", подряд " + I2S(g_lossStreak) +
@@ -3244,7 +3246,7 @@ void CheckNoQuotes()
    if(g_lastTickTime == 0 || !InTradingSession(now)) return;
    if((long)now - (long)g_lastTickTime <= (long)InpNoTicksMin * 60 || g_noQuotesSent) return;
    g_noQuotesSent = true;
-   string m = "MrCasino " + MC_VERSION + " | Нет котировок " + g_sym + " больше " + I2S(InpNoTicksMin) +
+   string m = MC_NAME + " | Нет котировок " + g_sym + " больше " + I2S(InpNoTicksMin) +
               " мин (последний тик " + TimeToString(g_lastTickTime, TIME_DATE | TIME_SECONDS) + " сервер)";
    LogMsg(m);
    TgSend(m);
@@ -3369,7 +3371,7 @@ void UpdatePanel()
    string srcB = "", srcS = "";
    double px = ArraySize(g_m5) > 1 ? g_m5[1].close : tk.bid;
    bool hb = FindLAL(1, px, lalB, srcB), hs = FindLAL(-1, px, lalS, srcS);
-   PanelLine(0, "MrCasino v" + MC_VERSION + " | " + g_sym + " | 1 пункт = $1 цены", clrGold);
+   PanelLine(0, MC_NAME + " | " + g_sym + " | 1 пункт = $1 цены", clrGold);
    PanelLine(1, "Bias: " + g_biasText, g_bias > 0 ? clrLime : (g_bias < 0 ? clrTomato : clrSilver));
    PanelLine(2, "Спред " + F2(ToPts(spread)) + (spread > PT(InpMaxSpread) ? " (выше " + F2(InpMaxSpread) + ")" : "") +
                 " | новости: " + (nw == "" ? "нет" : nw) + " | ролловер: " + (roll ? "да" : "нет"),
@@ -3559,7 +3561,7 @@ int OnInit()
    g_draw = !g_isTester || g_isVisual;
    if(_Symbol != InpSymbol)
    {
-      Print("[MC4] Робот работает только на ", InpSymbol, ", а график ", _Symbol, ". Запуск отменён.");
+      Print(MC_LOGP, "Робот работает только на ", InpSymbol, ", а график ", _Symbol, ". Запуск отменён.");
       return INIT_FAILED;
    }
    g_minRollFrom = ParseHHMM(InpRolloverFrom);
@@ -3572,7 +3574,7 @@ int OnInit()
       InpPointSize <= 0 || InpZoneMaxWidth <= 0 || InpFractalBars < 1 || InpATRPeriod < 1 || InpStartBalance <= 0 ||
       InpHCSMaxGapBars < 1 || InpPhase1Trades < 0)
    {
-      Print("[MC4] Ошибка во входных параметрах (время ЧЧ:ММ, стоп, RR, риск, размер пункта)");
+      Print(MC_LOGP, "Ошибка во входных параметрах (время ЧЧ:ММ, стоп, RR, риск, размер пункта)");
       return INIT_PARAMETERS_INCORRECT;
    }
    g_sym = _Symbol;
@@ -3611,7 +3613,7 @@ int OnInit()
    if(MinOfDay(bk) >= g_minReport) g_lastReportDay = BishkekDayKey(bk);
    if(!g_isTester) EventSetTimer(1);
    RedrawAll();
-   string m = "MrCasino " + MC_VERSION + " запущен на " + g_sym + " | баланс $" + F2(bal) + " | Bias " + g_biasText +
+   string m = MC_NAME + " запущен на " + g_sym + " | баланс $" + F2(bal) + " | Bias " + g_biasText +
               " | стопов сегодня " + I2S(g_slToday) + "/" + I2S(InpMaxSLPerDay) + ", подряд " + I2S(g_lossStreak) +
               " | риск " + PhaseText() + (g_isTester ? " | тестер" : "");
    LogMsg(m);
@@ -3633,7 +3635,7 @@ void OnTick()
    if(g_noQuotesSent)
    {
       g_noQuotesSent = false;
-      string m = "MrCasino " + MC_VERSION + " | Котировки " + g_sym + " восстановлены";
+      string m = MC_NAME + " | Котировки " + g_sym + " восстановлены";
       LogMsg(m);
       TgSend(m);
    }
